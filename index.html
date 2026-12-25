@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Treecity — Used & Rare Books</title>
+<meta name="description" content="Treecity buys, sells, and scouts used and rare books. First editions, Book Club editions, and shelf-scouted finds.">
+<style>
+  :root {
+    --ink: #2b2118;
+    --paper: #f7f2e9;
+    --accent: #8b3a2e;
+    --gold: #b98a3c;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: Georgia, 'Times New Roman', serif;
+    background: var(--paper);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  header {
+    text-align: center;
+    padding: 4rem 1rem 3rem;
+    border-bottom: 3px double var(--gold);
+  }
+  header h1 {
+    font-size: 3.5rem;
+    letter-spacing: 0.15em;
+    color: var(--accent);
+  }
+  header p.tagline {
+    font-style: italic;
+    font-size: 1.2rem;
+    margin-top: 0.5rem;
+    color: #6b5b4a;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+  section { margin-bottom: 2.5rem; }
+  h2 {
+    font-size: 1.4rem;
+    color: var(--accent);
+    border-bottom: 1px solid var(--gold);
+    padding-bottom: 0.4rem;
+    margin-bottom: 1rem;
+    letter-spacing: 0.05em;
+  }
+  ul { list-style: none; }
+  li { padding: 0.35rem 0; padding-left: 1.4rem; position: relative; }
+  li::before { content: "\2014"; position: absolute; left: 0; color: var(--gold); }
+  .card {
+    background: #fff;
+    border: 1px solid #e0d6c3;
+    border-radius: 6px;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 2px 6px rgba(43,33,24,0.06);
+  }
+  a { color: var(--accent); }
+  footer {
+    text-align: center;
+    padding: 2rem 1rem 3rem;
+    color: #8a7a66;
+    font-size: 0.9rem;
+    border-top: 1px solid #e0d6c3;
+  }
+  @media (max-width: 480px) {
+    header h1 { font-size: 2.4rem; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>TREECITY</h1>
+  <p class="tagline">Used &amp; Rare Books — scouted, graded, and listed with care.</p>
+</header>
+<main>
+  <section>
+    <h2>What We Do</h2>
+    <div class="card">
+      <p>Treecity is a used and rare book operation. We scout inventory in person —
+      from estate shelves to bookstore stacks — photographing and grading every book
+      before it earns a spot on the shelf.</p>
+    </div>
+  </section>
+  <section>
+    <h2>What We Look For</h2>
+    <ul>
+      <li>First editions &amp; first printings (number lines checked, always)</li>
+      <li>Clean, intact dust jackets — the difference between $20 and $200</li>
+      <li>Fantasy &amp; science fiction series run complete</li>
+      <li>Well-kept hardcovers with honest condition notes</li>
+    </ul>
+  </section>
+  <section>
+    <h2>How It Works</h2>
+    <div class="card">
+      <p>Every book is scanned by ISBN, graded on condition, compared against
+      market comps, and listed on Amazon. What you see is what you get —
+      shelf to shipping box.</p>
+    </div>
+  </section>
+  <section>
+    <h2>Contact</h2>
+    <div class="card">
+      <p>Questions about a book, a want list, or a collection to scout?<br>
+      Email us at <a href="mailto:hello@treecity.com">hello@treecity.com</a></p>
+    </div>
+  </section>
+</main>
+<footer>
+  <p>&copy; 2026 Treecity &middot; treecity.com</p>
+</footer>
+</body>
+</html>
