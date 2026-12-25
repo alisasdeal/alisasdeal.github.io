@@ -76,7 +76,8 @@
   .price { display:flex; justify-content:space-between; align-items:center;
            font-size:1rem; padding-top:6px; }
   .price b { color:var(--green); font-size:1.1rem; }
-  .loader { background:#fdfaf3; border:1px dashed var(--wood-dark); border-radius:8px; padding:12px;
+  .empty{padding:14px;color:#8a7a5e;font-style:italic;font-size:13px;background:#f4ecdd;border:1px dashed #c9b892;border-radius:6px;text-align:center;margin:6px 0;}
+.loader { background:#fdfaf3; border:1px dashed var(--wood-dark); border-radius:8px; padding:12px;
             font-family:monospace; font-size:.75rem; white-space:pre; overflow-x:auto; margin-top:8px; }
   .hint { font-size:.75rem; opacity:.6; margin-top:4px; }
   .badge { display:inline-block; background:#fff3e0; color:#a05a00; border:1px solid #f0cfa0;
@@ -147,8 +148,7 @@
       </div>
 
       <h2>2 &rarr; Scan ISBNs</h2>
-      <textarea placeholder="One ISBN per line, e.g.&#10;9780312854317&#10;9780553380958">9780312854317
-9780553380958</textarea>
+      <textarea id="isbnIn" placeholder="One ISBN per line, e.g.&#10;9780312854317&#10;9780553380958"></textarea>
 
       <h2>3 &rarr; Pick Pricing</h2>
       <div class="toggle">
@@ -166,31 +166,8 @@
 
       <h2>4 &rarr; Books on This Shelf</h2>
       <div id="rows">
-        <div class="row">
-          <span class="isbn-tag">9780312854317 &mdash; The Shadow Rising</span>
-          <div class="grid">
-            <div><label>Position (opt.)</label><input class="pos-input" value="12" placeholder="12"></div>
-            <div><label>Condition</label>
-              <select class="cond"><option>Like New</option><option selected>Very Good</option><option>Good</option><option>Acceptable</option></select></div>
-            <div><label>Qty</label>
-              <select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>
-            <div><label>Condition notes</label><input class="cond-notes" value="Book is in great shape. No writing or highlights."></div>
-          </div>
-          <div class="price"><span>Amazon lowest FBM used</span><b class="price-val">$14.99</b></div>
-        </div>
-        <div class="row">
-          <span class="isbn-tag">9780553380958 &mdash; Go Set a Watchman</span>
-          <div class="grid">
-            <div><label>Position (opt.)</label><input class="pos-input" value="4" placeholder="4"></div>
-            <div><label>Condition</label>
-              <select class="cond"><option>Like New</option><option>Very Good</option><option selected>Good</option><option>Acceptable</option></select></div>
-            <div><label>Qty</label>
-              <select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>
-            <div><label>Condition notes</label><input class="cond-notes" value="Book is in great shape. No writing or highlights."></div>
-          </div>
-          <div class="price"><span>Amazon lowest FBM used</span><b class="price-val">$8.42</b></div>
-        </div>
-      </div>
+        <div class="empty" id="emptyMsg">No ISBNs yet &mdash; type them in step 2, then hit PROCESS.</div>
+      </div></div>
 
       <h2>5 &rarr; Loader File <span class="badge">PENDING SP-API APPROVAL</span></h2>
       <div class="loader" id="loaderOut"></div>
@@ -231,6 +208,7 @@ function syncRows(){
 function setSrc(btn){ document.querySelectorAll('.toggle button').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); }
 
 function goToScreen2(){
+  buildRows();
   document.getElementById('screen1').classList.remove('visible');
   document.getElementById('screen2').classList.add('visible');
   window.scrollTo(0,0);
@@ -275,19 +253,52 @@ function shelfChanged(){
     : '&#10005; Put a <b>number</b> (1&ndash;6) in the SKU to pick the shelf.';
   buildLoader();
 }
+
+const ISBN_LOOKUP = {
+  '9780312854317': {title:'The Shadow Rising', price:'$14.99'},
+  '9780553380958': {title:'Go Set a Watchman', price:'$8.42'}
+};
+function buildRows(){
+  const rows = document.getElementById('rows');
+  const isbns = document.getElementById('isbnIn').value.split('\n').map(x=>x.trim()).filter(Boolean);
+  rows.innerHTML = '';
+  if (!isbns.length){
+    rows.innerHTML = '<div class="empty" id="emptyMsg">No ISBNs yet &mdash; type them in step 2, then hit PROCESS.</div>';
+    buildLoader(); return;
+  }
+  isbns.forEach(isbn=>{
+    const info = ISBN_LOOKUP[isbn] || {title:'Title via SP-API lookup', price:'$0.00'};
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.innerHTML = '<span class="isbn-tag">'+isbn+' &mdash; '+info.title+'</span>'
+      + '<div class="grid">'
+      + '<div><label>Position (opt.)</label><input class="pos-input" placeholder="e.g. 12"></div>'
+      + '<div><label>Condition</label><select class="cond"><option>Like New</option><option>Very Good</option><option>Good</option><option>Acceptable</option><option>New</option></select></div>'
+      + '<div><label>Qty</label><select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>'
+      + '<div><label>Condition notes</label><input class="cond-notes"></div>'
+      + '</div>'
+      + '<div class="price"><span>Amazon lowest FBM used</span><b class="price-val">'+info.price+'</b></div>';
+    rows.appendChild(r);
+  });
+  syncRows();
+  shelfChanged();
+}
+document.getElementById('isbnIn').addEventListener('input', ()=>{ buildRows(); });
+
 function buildLoader(){
   const sku = document.getElementById('shelfSku').value.trim() || '??';
   let out = [];
   document.querySelectorAll('#rows .row').forEach(r=>{
-    const pos = r.querySelector('.pos-input').value.trim();
-    const title = r.querySelector('.isbn-tag').textContent.split('\u2014')[1].trim();
+    const pos = r.querySelector('.pos-input').value.trim() || '?';
+    const tag = r.querySelector('.isbn-tag').textContent;
+    const title = tag.includes('\u2014') ? tag.split('\u2014')[1].trim() : tag.trim();
     const cond = r.querySelector('.cond').value;
     const notes = r.querySelector('.cond-notes').value;
     const price = r.querySelector('.price-val').textContent.replace('$','');
     const qty = r.querySelector('.qty').value;
     out.push(sku+'-'+pos+'\t'+title+'\t'+cond+'\t'+notes+'\t'+price+'\t'+qty);
   });
-  document.getElementById('loaderOut').textContent = out.join('\n');
+  document.getElementById('loaderOut').textContent = out.length ? out.join('\n') : 'Loader file builds here once you scan ISBNs.';
 }
 document.querySelectorAll('.pos-input, #rows select, .cond-notes').forEach(el=>{
   el.addEventListener('input', buildLoader);
