@@ -71,7 +71,7 @@
   .row label { font-size:.7rem; text-transform:uppercase; letter-spacing:.5px; opacity:.65; display:block; margin-bottom:3px; }
   .row input, .row select { width:100%; padding:10px; border:1px solid var(--line); border-radius:8px; background:#fff;
                             font-family:inherit; font-size:.95rem; }
-  .row .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px; }
+  .row .grid { display:grid; grid-template-columns:1fr 1fr 1fr 2fr; gap:8px; margin-top:8px; }
   .isbn-tag { font-family:monospace; font-size:.8rem; color:var(--accent); }
   .price { display:flex; justify-content:space-between; align-items:center;
            font-size:1rem; padding-top:6px; }
@@ -81,6 +81,20 @@
   .hint { font-size:.75rem; opacity:.6; margin-top:4px; }
   .badge { display:inline-block; background:#fff3e0; color:#a05a00; border:1px solid #f0cfa0;
            border-radius:6px; font-size:.68rem; padding:2px 8px; margin-left:6px; letter-spacing:.5px; }
+
+
+  /* condition tabs (step 1.5) */
+  .cond-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .cond-tabs button { flex:1; min-width:88px; padding:10px 4px; border:1px solid var(--line); border-radius:8px;
+                      background:#ffffff; font-family:inherit; font-size:.78rem; font-weight:bold; cursor:pointer;
+                      transition:all .15s; color:var(--ink); }
+  .cond-tabs button:hover { border-color:var(--green); }
+  .cond-tabs button.on { background:var(--green); color:#fff; border-color:var(--green);
+                         box-shadow:0 2px 6px rgba(46,125,79,.3); }
+  .cond-desc { width:100%; padding:12px; border:1px solid var(--line); border-radius:8px;
+               font-family:inherit; font-size:.95rem; background:#fff; color:var(--ink); }
+  .cond-desc:focus { border-color:var(--green); outline:none; }
+  .cond-note { font-size:.72rem; opacity:.6; margin-top:5px; }
 
   /* two screens */
   .screen { display:none; }
@@ -117,6 +131,21 @@
         <div class="shelf-status" id="shelfStatus"></div>
       </div>
 
+
+      <h2>1.5 &rarr; Condition of Books Being Scanned</h2>
+      <div class="shelfbox" style="border-color:var(--accent);">
+        <label style="color:var(--accent);">Pick the shelf condition &mdash; every book scanned now gets it</label>
+        <div class="cond-tabs" id="condTabs">
+          <button onclick="setCond(this)">Acceptable</button>
+          <button class="on" onclick="setCond(this)">Good</button>
+          <button onclick="setCond(this)">Very Good</button>
+          <button onclick="setCond(this)">Like New</button>
+          <button onclick="setCond(this)">New</button>
+        </div>
+        <textarea class="cond-desc" id="condDesc" rows="2" oninput="syncRows()">Book is in great shape. No writing or highlights.</textarea>
+        <div class="cond-note">Tied to the selected condition &mdash; edit the wording any time; it applies to every book on this shelf.</div>
+      </div>
+
       <h2>2 &rarr; Scan ISBNs</h2>
       <textarea placeholder="One ISBN per line, e.g.&#10;9780312854317&#10;9780553380958">9780312854317
 9780553380958</textarea>
@@ -145,6 +174,7 @@
               <select class="cond"><option>Like New</option><option selected>Very Good</option><option>Good</option><option>Acceptable</option></select></div>
             <div><label>Qty</label>
               <select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>
+            <div><label>Condition notes</label><input class="cond-notes" value="Book is in great shape. No writing or highlights."></div>
           </div>
           <div class="price"><span>Amazon lowest FBM used</span><b class="price-val">$14.99</b></div>
         </div>
@@ -156,6 +186,7 @@
               <select class="cond"><option>Like New</option><option>Very Good</option><option selected>Good</option><option>Acceptable</option></select></div>
             <div><label>Qty</label>
               <select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>
+            <div><label>Condition notes</label><input class="cond-notes" value="Book is in great shape. No writing or highlights."></div>
           </div>
           <div class="price"><span>Amazon lowest FBM used</span><b class="price-val">$8.42</b></div>
         </div>
@@ -170,6 +201,33 @@
 </div>
 
 <script>
+
+const COND_DEFAULTS = {
+  'Acceptable': 'Book is in acceptable shape.',
+  'Good':       'Book is in great shape. No writing or highlights.',
+  'Very Good':  'Book is in very good condition with no marks.',
+  'Like New':   'Book is in mint condition.',
+  'New':        'Book is new.'
+};
+function curCond(){
+  const b = document.querySelector('#condTabs button.on');
+  return b ? b.textContent.trim() : 'Good';
+}
+function setCond(btn){
+  document.querySelectorAll('#condTabs button').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('condDesc').value = COND_DEFAULTS[btn.textContent.trim()] || '';
+  syncRows();
+}
+function syncRows(){
+  const desc = document.getElementById('condDesc').value;
+  document.querySelectorAll('#rows .row').forEach(r=>{
+    r.querySelector('.cond').value = curCond();
+    r.querySelector('.cond-notes').value = desc;
+  });
+  buildLoader();
+}
+
 function setSrc(btn){ document.querySelectorAll('.toggle button').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); }
 
 function goToScreen2(){
@@ -224,13 +282,14 @@ function buildLoader(){
     const pos = r.querySelector('.pos-input').value.trim();
     const title = r.querySelector('.isbn-tag').textContent.split('\u2014')[1].trim();
     const cond = r.querySelector('.cond').value;
+    const notes = r.querySelector('.cond-notes').value;
     const price = r.querySelector('.price-val').textContent.replace('$','');
     const qty = r.querySelector('.qty').value;
-    out.push(sku+'-'+pos+'\t'+title+'\t'+cond+'\t'+price+'\t'+qty);
+    out.push(sku+'-'+pos+'\t'+title+'\t'+cond+'\t'+notes+'\t'+price+'\t'+qty);
   });
   document.getElementById('loaderOut').textContent = out.join('\n');
 }
-document.querySelectorAll('.pos-input, #rows select').forEach(el=>{
+document.querySelectorAll('.pos-input, #rows select, .cond-notes').forEach(el=>{
   el.addEventListener('input', buildLoader);
   el.addEventListener('change', buildLoader);
 });
