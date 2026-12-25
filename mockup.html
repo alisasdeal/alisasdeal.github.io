@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Homeslister — Treecity</title>
+<style>
+  :root { --paper:#f7f8fa; --ink:#25313d; --green:#2e7d4f; --line:#dfe4ea; --accent:#3b82c4;
+          --wood:#b98c5a; --wood-dark:#8a6238; --shelf-hi:#e8f5ec; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif; background:var(--paper); color:var(--ink);
+         max-width:900px; margin:0 auto; padding:16px; }
+  header { border-bottom:2px solid var(--line); padding-bottom:10px; margin-bottom:14px; }
+  header h1 { font-size:1.35rem; letter-spacing:.5px; }
+  header p { font-size:.8rem; opacity:.7; margin-top:2px; }
+  h2 { font-size:.95rem; text-transform:uppercase; letter-spacing:1px; margin:14px 0 6px; }
+
+  .layout { display:flex; gap:14px; align-items:flex-start; }
+  .main { flex:1; min-width:0; }
+
+  .shelfrail { width:120px; flex-shrink:0; position:sticky; top:12px;
+               background:var(--wood); border:3px solid var(--wood-dark); border-radius:6px;
+               padding:6px 4px; }
+  .shelfrail .rail-title { font-size:.55rem; text-transform:uppercase; letter-spacing:1px;
+               color:#fff; text-align:center; margin-bottom:4px; opacity:.9; }
+  .shelf { background:#fff8ee; border:2px solid var(--wood-dark); border-radius:3px;
+           margin-bottom:5px; padding:6px 4px 4px; min-height:64px; position:relative;
+           transition:background .15s, border-color .15s; }
+  .shelf:last-child { margin-bottom:0; }
+  .shelf .books { display:flex; gap:3px; align-items:flex-end; height:30px; margin-top:12px;
+                  justify-content:center; flex-wrap:nowrap; overflow:hidden; }
+  .shelf .book { width:9px; border-radius:1px; background:var(--accent); }
+  .shelf.active { background:var(--shelf-hi); border-color:var(--green);
+                  box-shadow:0 0 0 2px rgba(46,125,79,.25); }
+  .shelf.active .book { background:var(--green); }
+  .shelf .shelf-label { font-size:.8rem; text-align:center; color:var(--wood-dark); font-weight:bold; }
+  .shelf.active .shelf-label { color:var(--green); }
+
+  .shelfbox { background:#ffffff; border:3px solid var(--green); border-radius:12px; padding:14px; }
+  .shelfbox label { font-size:.75rem; text-transform:uppercase; letter-spacing:1px;
+                    color:var(--green); font-weight:bold; display:block; margin-bottom:6px; }
+  .shelfbox input { width:100%; padding:14px; border:2px solid var(--line); border-radius:8px;
+                    font-family:monospace; font-size:1.3rem; font-weight:bold; text-align:center; }
+  .shelfbox .shelf-status { font-size:.8rem; margin-top:6px; opacity:.75; }
+  .shelfbox .shelf-status b { color:var(--green); }
+
+  textarea { width:100%; height:160px; border:2px solid var(--line); border-radius:10px;
+             padding:10px; font-family:monospace; font-size:1rem; background:#ffffff; resize:vertical; }
+  .toggle { display:flex; gap:8px; margin:10px 0; }
+  .toggle button { flex:1; padding:10px 6px; border:1px solid var(--line); border-radius:6px;
+                   background:#ffffff; font-family:inherit; font-size:.82rem; cursor:pointer; }
+  .toggle button.on { background:var(--green); color:#fff; border-color:var(--green); font-weight:bold; }
+  .process { width:100%; padding:18px; margin:14px 0; border:none; border-radius:10px;
+             background:var(--green); color:#ffffff; font-family:inherit; font-size:1.1rem;
+             letter-spacing:1px; cursor:pointer; }
+  .back { width:100%; padding:12px; margin:0 0 12px; border:2px solid var(--line); border-radius:10px;
+          background:#ffffff; color:var(--ink); font-family:inherit; font-size:.95rem; cursor:pointer; }
+  .row { padding:10px 0; border-bottom:1px solid var(--line); }
+  .row label { font-size:.7rem; text-transform:uppercase; letter-spacing:.5px; opacity:.65; display:block; margin-bottom:3px; }
+  .row input, .row select { width:100%; padding:10px; border:2px solid var(--line); border-radius:8px; background:#fff;
+                            font-family:inherit; font-size:.95rem; }
+  .row .grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin-top:8px; }
+  .isbn-tag { font-family:monospace; font-size:.8rem; color:var(--accent); }
+  .price { display:flex; justify-content:space-between; align-items:center;
+           font-size:1rem; padding-top:6px; }
+  .price b { color:var(--green); font-size:1.1rem; }
+  .loader { background:#f0f6ff; border:1px dashed var(--accent); border-radius:6px; padding:10px;
+            font-family:monospace; font-size:.75rem; white-space:pre; overflow-x:auto; margin-top:8px; }
+  .hint { font-size:.75rem; opacity:.6; margin-top:4px; }
+  .badge { display:inline-block; background:#fff3e0; color:#a05a00; border:1px solid #f0cfa0;
+           border-radius:6px; font-size:.68rem; padding:2px 8px; margin-left:6px; letter-spacing:.5px; }
+
+  /* two screens */
+  .screen { display:none; }
+  .screen.visible { display:block; animation:fadeIn .2s ease-in; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Homeslister</h1>
+  <p>Treecity &middot; shelf SKU &rarr; scan ISBNs &rarr; loader file</p>
+</header>
+
+<div class="layout">
+
+  <div class="shelfrail" id="rail">
+    <div class="rail-title">Shelves</div>
+    <div class="shelf" data-shelf="1"><div class="books"></div><div class="shelf-label">1</div></div>
+    <div class="shelf" data-shelf="2"><div class="books"></div><div class="shelf-label">2</div></div>
+    <div class="shelf" data-shelf="3"><div class="books"></div><div class="shelf-label">3</div></div>
+    <div class="shelf" data-shelf="4"><div class="books"></div><div class="shelf-label">4</div></div>
+    <div class="shelf" data-shelf="5"><div class="books"></div><div class="shelf-label">5</div></div>
+    <div class="shelf" data-shelf="6"><div class="books"></div><div class="shelf-label">6</div></div>
+  </div>
+
+  <div class="main">
+
+    <!-- SCREEN 1: setup + scanning -->
+    <div class="screen visible" id="screen1">
+      <h2>1 &rarr; Shelf You're Working On</h2>
+      <div class="shelfbox">
+        <label>Shelf SKU &mdash; any letter + shelf number</label>
+        <input id="shelfSku" value="A1" placeholder="e.g. A1, B3, 5" oninput="shelfChanged()">
+        <div class="shelf-status" id="shelfStatus"></div>
+      </div>
+
+      <h2>2 &rarr; Scan ISBNs</h2>
+      <textarea placeholder="One ISBN per line, e.g.&#10;9780312854317&#10;9780553380958">9780312854317
+9780553380958</textarea>
+
+      <h2>3 &rarr; Pick Pricing</h2>
+      <div class="toggle">
+        <button class="on" onclick="setSrc(this)">FBM Used &mdash; Lowest</button>
+        <button onclick="setSrc(this)">FBM New &mdash; Lowest</button>
+      </div>
+
+      <button class="process" onclick="goToScreen2()">PROCESS &rarr;</button>
+      <p class="hint">Pulls the lowest FBM price from Amazon (SP-API) for each ISBN, then opens the shelf review page.</p>
+    </div>
+
+    <!-- SCREEN 2: books on shelf + loader -->
+    <div class="screen" id="screen2">
+      <button class="back" onclick="goToScreen1()">&larr; Back to scanning</button>
+
+      <h2>4 &rarr; Books on This Shelf</h2>
+      <div id="rows">
+        <div class="row">
+          <span class="isbn-tag">9780312854317 &mdash; The Shadow Rising</span>
+          <div class="grid">
+            <div><label>Position (opt.)</label><input class="pos-input" value="12" placeholder="12"></div>
+            <div><label>Condition</label>
+              <select class="cond"><option>Like New</option><option selected>Very Good</option><option>Good</option><option>Acceptable</option></select></div>
+            <div><label>Qty</label>
+              <select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>
+          </div>
+          <div class="price"><span>Amazon lowest FBM used</span><b class="price-val">$14.99</b></div>
+        </div>
+        <div class="row">
+          <span class="isbn-tag">9780553380958 &mdash; Go Set a Watchman</span>
+          <div class="grid">
+            <div><label>Position (opt.)</label><input class="pos-input" value="4" placeholder="4"></div>
+            <div><label>Condition</label>
+              <select class="cond"><option>Like New</option><option>Very Good</option><option selected>Good</option><option>Acceptable</option></select></div>
+            <div><label>Qty</label>
+              <select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>
+          </div>
+          <div class="price"><span>Amazon lowest FBM used</span><b class="price-val">$8.42</b></div>
+        </div>
+      </div>
+
+      <h2>5 &rarr; Loader File <span class="badge">PENDING SP-API APPROVAL</span></h2>
+      <div class="loader" id="loaderOut"></div>
+      <p class="hint">Auto-built from shelf SKU + positions + conditions + prices. Final format once Amazon approves the API keys.</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function setSrc(btn){ document.querySelectorAll('.toggle button').forEach(b=>b.classList.remove('on')); btn.classList.add('on'); }
+
+function goToScreen2(){
+  document.getElementById('screen1').classList.remove('visible');
+  document.getElementById('screen2').classList.add('visible');
+  window.scrollTo(0,0);
+}
+function goToScreen1(){
+  document.getElementById('screen2').classList.remove('visible');
+  document.getElementById('screen1').classList.add('visible');
+  window.scrollTo(0,0);
+}
+
+function shelfNum(){
+  const m = document.getElementById('shelfSku').value.match(/(\d)/);
+  return m ? parseInt(m[1],10) : null;
+}
+function shelfPrefix(){
+  return document.getElementById('shelfSku').value.trim().slice(0,2);
+}
+function shelfChanged(){
+  const n = shelfNum();
+  const pfx = shelfPrefix();
+  document.querySelectorAll('.shelf').forEach(s=>{
+    const isActive = n === parseInt(s.dataset.shelf,10);
+    s.classList.toggle('active', isActive);
+    const lbl = s.querySelector('.shelf-label');
+    lbl.textContent = (isActive && pfx) ? pfx : s.dataset.shelf;
+  });
+  document.querySelectorAll('.shelf').forEach(s=>{
+    const box = s.querySelector('.books');
+    box.innerHTML='';
+    if (n === parseInt(s.dataset.shelf,10)){
+      const count = document.querySelectorAll('#rows .row').length;
+      for(let i=0;i<Math.min(count,8);i++){
+        const b=document.createElement('div');
+        b.className='book';
+        b.style.height=(16+(i*3)%10)+'px';
+        box.appendChild(b);
+      }
+    }
+  });
+  document.getElementById('shelfStatus').innerHTML = n
+    ? '&rarr; shelf <b>'+pfx+'</b> highlighted (shelf '+n+'). Every book you scan gets this location.'
+    : '&#10005; Put a <b>number</b> (1&ndash;6) in the SKU to pick the shelf.';
+  buildLoader();
+}
+function buildLoader(){
+  const sku = document.getElementById('shelfSku').value.trim() || '??';
+  let out = [];
+  document.querySelectorAll('#rows .row').forEach(r=>{
+    const pos = r.querySelector('.pos-input').value.trim();
+    const title = r.querySelector('.isbn-tag').textContent.split('\u2014')[1].trim();
+    const cond = r.querySelector('.cond').value;
+    const price = r.querySelector('.price-val').textContent.replace('$','');
+    const qty = r.querySelector('.qty').value;
+    out.push(sku+'-'+pos+'\t'+title+'\t'+cond+'\t'+price+'\t'+qty);
+  });
+  document.getElementById('loaderOut').textContent = out.join('\n');
+}
+document.querySelectorAll('.pos-input, #rows select').forEach(el=>{
+  el.addEventListener('input', buildLoader);
+  el.addEventListener('change', buildLoader);
+});
+shelfChanged();
+</script>
+</body>
+</html>
