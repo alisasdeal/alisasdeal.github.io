@@ -139,7 +139,6 @@
           <button class="on" onclick="setCond(this)">Good</button>
           <button onclick="setCond(this)">Very Good</button>
           <button onclick="setCond(this)">Like New</button>
-          <button onclick="setCond(this)">New</button>
         </div>
         <textarea class="cond-desc" id="condDesc" rows="2" oninput="syncRows()">Book is in great shape. No writing or highlights.</textarea>
         <div class="cond-note">Tied to the selected condition &mdash; edit the wording any time; it applies to every book on this shelf.</div>
@@ -194,7 +193,6 @@ const COND_DEFAULTS = {
   'Good':       'Book is in great shape. No writing or highlights.',
   'Very Good':  'Book is in very good condition with no marks.',
   'Like New':   'Book is in mint condition.',
-  'New':        'Book is new.'
 };
 function curCond(){
   const b = document.querySelector('#condTabs button.on');
@@ -301,7 +299,7 @@ function buildRows(){
     r.innerHTML = '<span class="isbn-tag">'+isbn+' &mdash; '+info.title+'</span>'
       + '<div class="grid">'
       + '<div><label>Position (opt.)</label><input class="pos-input" placeholder="e.g. 12"></div>'
-      + '<div><label>Condition</label><select class="cond"><option>Like New</option><option>Very Good</option><option>Good</option><option>Acceptable</option><option>New</option></select></div>'
+      + '<div><label>Condition</label><select class="cond"><option>Like New</option><option>Very Good</option><option>Good</option><option>Acceptable</option></select></div>'
       + '<div><label>Qty</label><select class="qty"><option selected>1</option><option>2</option><option>3</option></select></div>'
       + '<div><label>Condition notes</label><input class="cond-notes"></div>'
       + '</div>'
